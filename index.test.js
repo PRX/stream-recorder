@@ -106,7 +106,7 @@ describe("index", () => {
       expect(error.mock.calls).toEqual([]);
       expect(warn.mock.calls).toEqual([]);
       expect(info).toHaveBeenCalledTimes(1);
-      expect(info.mock.calls[0][0]).toEqual("Recording static");
+      expect(info.mock.calls[0][0]).toEqual("Recorded static");
     });
 
     it("restarts stopped recordings", async () => {
