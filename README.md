@@ -26,6 +26,7 @@ and has a format something like:
     "podcast_id": 123,
     "id": 456,
     "url": "http://some.stream/url.mp3",
+    "url_type": "icecast",
     "start_date": "2025-12-17",
     "end_date": null,
     "record_days": [0, 3, 5],

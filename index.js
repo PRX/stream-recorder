@@ -63,6 +63,8 @@ async function handlePending(rec, wip) {
 async function handleRunning(rec, wip) {
   if (wip.now >= wipTime()) {
     log.info("Recording running", { ...rec, wip });
+  } else if (rec.urlType === "static") {
+    log.info("Recording static", { ...rec, wip });
   } else {
     log.error("Recording restart", { ...rec, wip });
     await startOxbow(rec);
