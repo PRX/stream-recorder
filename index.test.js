@@ -5,15 +5,6 @@ import { handler } from "./index";
 import { clearCache } from "./lib/http";
 import { mockS3Get, mockS3List, mockS3Put, mockSNSPublish } from "./test/support";
 
-const cfg = [
-  {
-    id: 2,
-    podcast_id: 1,
-    url: "http://some/stream/url.mp3",
-    callback: "https://some-sqs-url",
-  },
-];
-
 function mockTime(str) {
   const now = new Date(str);
   jest.useFakeTimers({ advanceTimers: true }).setSystemTime(now);
@@ -23,7 +14,19 @@ function mockTime(str) {
 describe("index", () => {
   beforeEach(() => {
     clearCache();
-    nock("http://my.config").get("/streams.json").reply(200, JSON.stringify(cfg));
+    cfg = [
+      {
+        id: 2,
+        podcast_id: 1,
+        url: "http://some/stream/url.mp3",
+        callback: "https://some-sqs-url",
+      },
+    ];
+    nock("http://my.config")
+      .get("/streams.json")
+      .reply(200, () => {
+        return JSON.stringify(cfg);
+      });
     info = jest.spyOn(log, "info").mockImplementation();
     warn = jest.spyOn(log, "warn").mockImplementation();
     error = jest.spyOn(log, "error").mockImplementation();
@@ -88,6 +91,22 @@ describe("index", () => {
       expect(warn.mock.calls).toEqual([]);
       expect(info).toHaveBeenCalledTimes(1);
       expect(info.mock.calls[0][0]).toEqual("Recording running");
+    });
+
+    it("logs stopped static recordings", async () => {
+      const epoch = mockTime("2025-12-09T22:30Z");
+      mockS3List({ Contents: [{ Key: "1/2/2025-12-09/22/foo.mp3.wip" }] });
+      mockS3Get({ Body: `{"now":${epoch - 120}}` });
+      mockSNSPublish(() => {
+        throw new Error("Should not have published");
+      });
+      cfg[0].url_type = "static";
+
+      await handler();
+      expect(error.mock.calls).toEqual([]);
+      expect(warn.mock.calls).toEqual([]);
+      expect(info).toHaveBeenCalledTimes(1);
+      expect(info.mock.calls[0][0]).toEqual("Recorded static");
     });
 
     it("restarts stopped recordings", async () => {
